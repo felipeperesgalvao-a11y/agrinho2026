@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agro Sustentável - Jogo da Colheita</title>
+    <style>
+        :root {
+            --primary-color: #2e7d32;
+            --secondary-color: #81c784;
+            --background-dark: #1b5e20;
+            --text-color: #ffffff;
+            --panel-bg: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #112d15 0%, #1e4620 100%);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 15px;
+            padding: 0 10px;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            color: var(--secondary-color);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        header p {
+            font-size: 0.95rem;
+            opacity: 0.9;
+            font-style: italic;
+        }
+
+        .game-container {
+            display: flex;
+            gap: 20px;
+            background: var(--panel-bg);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        #gameCanvas {
+            background-color: #234d20;
+            border: 4px solid var(--primary-color);
+            border-radius: 8px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.4);
+        }
+
+        .side-panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            width: 220px;
+        }
+
+        .score-board {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid var(--secondary-color);
+        }
+
+        .score-board h2 {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            color: var(--secondary-color);
+            margin-bottom: 5px;
+        }
+
+        .score-number {
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+
+        .legend {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+        }
+
+        .legend h3 {
+            margin-bottom: 10px;
+            color: var(--secondary-color);
+            font-size: 0.9rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .item-color {
+            width: 15px;
+            height: 15px;
+            border-radius: 3px;
+            margin-right: 10px;
+        }
+
+        .controls-hint {
+            font-size: 0.8rem;
+            opacity: 0.7;
+            line-height: 1.4;
+            background: rgba(0,0,0,0.2);
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+        /* Modal de Game Over */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .modal-content {
+            background: #1e4620;
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid var(--secondary-color);
+            max-width: 400px;
+            box-shadow: 0 0 30px var(--primary-color);
+        }
+
+        .modal h2 {
+            font-size: 2.2rem;
+            color: #ff5252;
+            margin-bottom: 15px;
+        }
+
+        .modal p {
+            margin-bottom: 25px;
+            font-size: 1.1rem;
+            line-height: 1.5;
+        }
+
+        .btn {
+            background-color: var(--secondary-color);
+            color: #112d15;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+
+        .btn:hover {
+            background-color: #fff;
+            transform: scale(1.05);
+        }
+
+        @media (max-width: 768px) {
+            .game-container {
+                flex-direction: column;
+                align-items: center;
+            }
+            .side-panel {
+                width: 400px;
+                flex-direction: row;
+                gap: 10px;
+            }
+            .controls-hint {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Agro Forte, Futuro Sustentável</h1>
+        <p>Equilíbrio entre produção e meio ambiente</p>
+    </header>
+
+    <div class="game-container">
+        <canvas id="gameCanvas" width="400" height="400"></canvas>
+
+        <div class="side-panel">
+            <div class="score-board">
+                <h2>Pontuação Sustentável</h2>
+                <div class="score-number" id="score">0</div>
+            </div>
+
+            <div class="legend">
+                <h3>Elementos de Impacto:</h3>
+                <div class="legend-item">
+                    <div class="item-color" style="background-color: #ffd700;"></div>
+                    <span>Energia Solar (+10)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="item-color" style="background-color: #00e676;"></div>
+                    <span>Reflorestamento (+10)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="item-color" style="background-color: #29b6f6;"></div>
+                    <span>Biofertilizantes (+10)</span>
+                </div>
+            </div>
+
+            <div class="controls-hint">
+                <strong>Como jogar:</strong> Use as setas do teclado para guiar a colheitadeira móvel. Evite bater nas bordas e em si mesma.
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="gameOverModal">
+        <div class="modal-content">
+            <h2>Ciclo Concluído!</h2>
+            <p id="finalMessage">Sua fazenda produziu com equilíbrio, mas o ciclo se encerrou.</p>
+            <p><strong>Pontuação Final: <span id="finalScore">0</span></strong></p>
+            <button class="btn" onclick="resetGame()">Reiniciar Produção</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const modal = document.getElementById('gameOverModal');
+        const finalScoreElement = document.getElementById('finalScore');
+
+        // Configurações da grade (Grid)
+        const gridSize = 20;
+        const tileCount = canvas.width / gridSize;
+
+        // Variáveis do jogo
+        let snake = [];
+        let food = { x: 0, y: 0, type: '' };
+        let dx = gridSize; // Velocidade X inicial
+        let dy = 0;        // Velocidade Y inicial
+        let score = 0;
+        let gameInterval;
+        const gameSpeed = 100; // Milissegundos por frame (menor = mais rápido)
+
+        // Tipos de itens sustentáveis e suas cores
+        const foodTypes = [
+            { name: 'solar', color: '#ffd700' },
+            { name: 'tree', color: '#00e676' },
+            { name: 'bio', color: '#29b6f6' }
+        ];
+
+        // Inicializar o jogo
+        function startGame() {
+            // Posição inicial da cobra (centro)
+            snake = [
+                { x: 5 * gridSize, y: 10 * gridSize },
+                { x: 4 * gridSize, y: 10 * gridSize },
+                { x: 3 * gridSize, y: 10 * gridSize }
+            ];
+            score = 0;
+            dx = gridSize;
+            dy = 0;
+            scoreElement.innerText = score;
+            generateFood();
+            clearInterval(gameInterval);
+            gameInterval = setInterval(update, gameSpeed);
+        }
+
+        // Atualização principal do frame
+        function update() {
+            moveSnake();
+
+            if (checkGameOver()) {
+                endGame();
+                return;
+            }
+
+            checkFoodCollision();
+            clearCanvas();
+            drawFood();
+            drawSnake();
+        }
+
+        // Limpar o campo
+        function clearCanvas() {
+            ctx.fillStyle = '#234d20';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Linhas sutis do campo (estilo fazenda quadriculada)
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.05)';
+            for (let i = 0; i < tileCount; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * gridSize, 0);
+                ctx.lineTo(i * gridSize, canvas.height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i * gridSize);
+                ctx.lineTo(canvas.width, i * gridSize);
+                ctx.stroke();
+            }
+        }
+
+        // Desenhar a Colheitadeira (Cobra)
+        function drawSnake() {
+            snake.forEach((part, index) => {
+                // A cabeça tem uma cor levemente diferente
+                ctx.fillStyle = index === 0 ? '#a5d6a7' : '#4caf50';
+                ctx.strokeStyle = '#1b5e20';
+                
+                ctx.fillRect(part.x, part.y, gridSize, gridSize);
+                ctx.strokeRect(part.x, part.y, gridSize, gridSize);
+
+                // Detalhe visual na cabeça (cabine)
+                if(index === 0) {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(part.x + 4, part.y + 4, 12, 12);
+                }
+            });
+        }
+
+        // Movimentar a estrutura
+        function moveSnake() {
+            const head = { x: snake[0].x + dx, y: snake[0].y + dy };
+            snake.unshift(head);
+            snake.pop();
+        }
+
+        // Gerar itens sustentáveis aleatoriamente
+        function generateFood() {
+            food.x = Math.floor(Math.random() * tileCount) * gridSize;
+            food.y = Math.floor(Math.random() * tileCount) * gridSize;
+            
+            // Escolhe um tipo aleatório de prática ecológica
+            const randomType = foodTypes[Math.floor(Math.random() * foodTypes.length)];
+            food.type = randomType;
+
+            // Evitar que a comida nasça em cima da cobra
+            snake.forEach(part => {
+                if (part.x === food.x && part.y === food.y) {
+                    generateFood();
+                }
+            });
+        }
+
+        // Desenhar o item de sustentabilidade
+        function drawFood() {
+            ctx.fillStyle = food.type.color;
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = food.type.color;
+            
+            // Desenha em formato circular para destacar
+            ctx.beginPath();
+            ctx.arc(food.x + gridSize/2, food.y + gridSize/2, gridSize/2 - 2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Reset do efeito de brilho
+            ctx.shadowBlur = 0;
+        }
+
+        // Verificar colisão com a comida
+        function checkFoodCollision() {
+            if (snake[0].x === food.x && snake[0].y === food.y) {
+                score += 10;
+                scoreElement.innerText = score;
+                
+                // Cresce a cobra adicionando uma nova parte
+                const tail = { ...snake[snake.length - 1] };
+                snake.push(tail);
+                
+                generateFood();
+            }
+        }
+
+        // Verificar colisões de derrota
+        function checkGameOver() {
+            const head = snake[0];
+
+            // Colisão com as paredes
+            if (head.x < 0 || head.x >= canvas.width || head.y < 0 || head.y >= canvas.height) {
+                return true;
+            }
+
+            // Colisão com o próprio corpo
+            for (let i = 1; i < snake.length; i++) {
+                if (head.x === snake[i].x && head.y === snake[i].y) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Fim de jogo
+        function endGame() {
+            clearInterval(gameInterval);
+            finalScoreElement.innerText = score;
+            modal.style.display = 'flex';
+        }
+
+        // Resetar jogo
+        function resetGame() {
+            modal.style.display = 'none';
+            startGame();
+        }
+
+        // Captura dos comandos do teclado
+        document.addEventListener('keydown', changeDirection);
+
+        function changeDirection(event) {
+            const keyPressed = event.keyCode;
+            
+            // Códigos das teclas (Setas)
+            const LEFT = 37;
+            const UP = 38;
+            const RIGHT = 39;
+            const DOWN = 40;
+
+            // Prevenir comportamento padrão de rolagem de página das setas
+            if([37, 38, 39, 40].includes(keyPressed)) {
+                event.preventDefault();
+            }
+
+            const goingUp = dy === -gridSize;
+            const goingDown = dy === gridSize;
+            const goingRight = dx === gridSize;
+            const goingLeft = dx === -gridSize;
+
+            if (keyPressed === LEFT && !goingRight) {
+                dx = -gridSize;
+                dy = 0;
+            }
+            if (keyPressed === UP && !goingDown) {
+                dx = 0;
+                dy = -gridSize;
+            }
+            if (keyPressed === RIGHT && !goingLeft) {
+                dx = gridSize;
+                dy = 0;
+            }
+            if (keyPressed === DOWN && !goingUp) {
+                dx = 0;
+                dy = gridSize;
+            }
+        }
+
+        // Iniciar execução ao carregar a página
+        startGame();
+    </script>
+</body>
+</html>
